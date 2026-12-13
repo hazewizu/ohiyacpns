@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RuangCPNS Guru Bahasa Inggris — Masterclass SKD &amp; SKB 2026</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-in {
+      animation: fadeSlideUp 0.24s ease-out forwards;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transition-all duration-300 translate-y-3 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 text-xs sm:text-sm font-bold">
+      <i id="toast-icon" class="fa-solid fa-star text-amber-400"></i>
+      <span id="toast-msg">Progres tersimpan!</span>
+    </div>
+  </div>
+
+  <!-- Custom Reset Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl mb-4">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">Reset Progres Peserta Ini?</h3>
+      <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+        Seluruh <strong>XP Points</strong>, <strong>Rank</strong>, <strong>Materi Tuntas</strong>, <strong>Checklist Jadwal 30 Hari</strong>, <strong>Jawaban Latsol</strong>, dan <strong>Error Log</strong> untuk profil <strong id="reset-target-name" class="text-indigo-700">Peserta</strong> akan dikembalikan ke nol.
+      </p>
+      <div class="flex justify-end gap-2.5 mt-6">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs sm:text-sm font-bold hover:bg-slate-50 transition">
+          Batal
+        </button>
+        <button type="button" onclick="confirmResetAll()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition">
+          Ya, Reset Progres
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login / Switch / Manage Peserta Modal -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 animate-in my-auto space-y-5">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-id-card-clip"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Login &amp; Manajemen Profil Peserta</h3>
+            <p class="text-xs text-slate-500">Setiap profil menyimpan XP, Rank, Checklist 30 Hari, dan Error Log secara terpisah.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <!-- Form Login / Buat Profil Baru -->
+      <form onsubmit="handleLoginSubmit(event)" class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-800">
+          <i class="fa-solid fa-user-plus mr-1"></i> Masuk / Buat Profil Baru
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="inp-peserta-nama" class="block text-xs font-bold text-slate-700 mb-1">Nama Peserta *</label>
+            <input id="inp-peserta-nama" type="text" required placeholder="Contoh: Nadia Kusuma" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="inp-peserta-jalur" class="block text-xs font-bold text-slate-700 mb-1">Jalur / Target Instansi</label>
+            <select id="inp-peserta-jalur" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Non-PPG • Formasi Umum">Non-PPG • Formasi Umum</option>
+              <option value="Lulusan PPG • Formasi Umum">Lulusan PPG • Formasi Umum</option>
+              <option value="Non-PPG • Cumlaude">Non-PPG • Cumlaude</option>
+              <option value="Lulusan PPG • Cumlaude">Lulusan PPG • Cumlaude</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span class="text-[11px] text-slate-500">Jika nama sudah ada, otomatis masuk ke progres profil tersebut.</span>
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-to-bracket"></i> Masuk &amp; Catat Progres
+          </button>
+        </div>
+      </form>
+
+      <!-- Daftar Profil Tersimpan -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Profil Tersimpan di Perangkat Ini</span>
+          <span id="auth-profile-count" class="font-mono text-[11px] font-bold text-slate-500">1 Profil</span>
+        </div>
+        <div id="auth-profile-list" class="max-h-52 overflow-y-auto space-y-2 pr-1"></div>
+      </div>
+
+      <!-- Backup & Restore JSON -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-[11px] text-slate-500 font-medium">Cadangkan atau pindahkan progres antar perangkat:</div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportProgressJSON()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-download"></i> Ekspor JSON
+          </button>
+          <label class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-upload"></i> Impor JSON
+            <input type="file" accept="application/json,.json" onchange="importProgressJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HEADER GAMIFIKASI & PROGRESS TRACKER ==================== -->
+  <header class="bg-gradient-to-r from-indigo-900 via-blue-800 to-emerald-800 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-inner shrink-0">
+            <i class="fa-solid fa-chalkboard-user text-2xl text-amber-300"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">RuangCPNS Guru Bahasa Inggris</h1>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-900 uppercase tracking-wider">
+                Masterclass SKD &amp; SKB 2026
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-blue-100 mt-0.5">S1 Pendidikan Bahasa Inggris • Jalur PPG &amp; Non-PPG • Formasi Umum &amp; Cumlaude</p>
+          </div>
+        </div>
+
+        <!-- Gamification Stats & Active Peserta Login Pill -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <button type="button" onclick="openAuthModal()" title="Login / Ganti Profil Peserta" class="bg-white/15 hover:bg-white/25 backdrop-blur-md border border-amber-300/40 px-3.5 py-2 rounded-2xl flex items-center gap-2.5 text-left transition shadow-sm">
+            <div class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 font-mono text-xs font-extrabold flex items-center justify-center shrink-0" id="hdr-peserta-avatar">
+              PT
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-amber-200 font-bold flex items-center gap-1">
+                <span>Profil Aktif</span>
+                <i class="fa-solid fa-chevron-down text-[9px]"></i>
+              </div>
+              <div id="hdr-peserta-nama" class="text-xs sm:text-sm font-extrabold text-white leading-tight">Peserta Tamu</div>
+              <div id="hdr-peserta-jalur" class="text-[10px] text-blue-100 font-medium leading-tight">Non-PPG • Formasi Umum</div>
+            </div>
+          </button>
+
+          <div class="bg-slate-950/30 backdrop-blur-md border border-white/20 px-3.5 py-2 rounded-2xl flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-star"></i>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-blue-100 font-bold">XP Points</div>
+              <div id="hdr-xp" class="font-mono text-sm font-extrabold text-amber-300">0 XP</div>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/30 backdrop-blur-md border border-white/20 px-3.5 py-2 rounded-2xl flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-medal"></i>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-blue-100 font-bold">Rank</div>
+              <div id="hdr-rank" class="text-xs sm:text-sm font-extrabold text-emerald-300">Calon ASN</div>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/30 backdrop-blur-md border border-white/20 px-3.5 py-2 rounded-2xl flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-orange-400/25 text-orange-300 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-fire"></i>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-blue-100 font-bold">Streak</div>
+              <div id="hdr-streak" class="font-mono text-xs sm:text-sm font-extrabold text-white">1 Hari</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="openResetModal()" title="Reset Progres" class="p-2.5 rounded-xl bg-white/15 hover:bg-rose-500/80 border border-white/20 text-white transition">
+            <i class="fa-solid fa-rotate-left text-sm"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-4 pt-3.5 border-t border-white/15">
+        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+          <span class="text-blue-100"><i class="fa-solid fa-chart-line mr-1.5 text-amber-300"></i>Progres Belajar (12 Modul Materi + Jadwal 30 Hari)</span>
+          <span id="hdr-prog-label" class="font-mono text-amber-300">0% (0/42 Tugas)</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-950/35 rounded-full overflow-hidden p-0.5">
+          <div id="hdr-prog-bar" class="h-full bg-gradient-to-r from-amber-300 via-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== NAVIGASI 6 TAB UTAMA ==================== -->
+  <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2.5">
+        <button type="button" onclick="switchTab('materi')" id="tab-materi" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap bg-indigo-700 text-white shadow-sm">
+          <i class="fa-solid fa-book-open"></i>
+          <span>1. Materi Inti (12 Modul)</span>
+        </button>
+
+        <button type="button" onclick="switchTab('tips')" id="tab-tips" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-bolt text-amber-500"></i>
+          <span>2. Tips &amp; Trik SKD/SKB</span>
+        </button>
+
+        <button type="button" onclick="switchTab('latsol')" id="tab-latsol" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-pen-ruler text-emerald-600"></i>
+          <span>3. Latsol SKD &amp; SKB</span>
+        </button>
+
+        <button type="button" onclick="switchTab('sumber')" id="tab-sumber" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-globe text-sky-600"></i>
+          <span>4. Sumber &amp; Kalkulator</span>
+        </button>
+
+        <button type="button" onclick="switchTab('jadwal')" id="tab-jadwal" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-calendar-check text-indigo-600"></i>
+          <span>5. Jadwal 30 Hari</span>
+        </button>
+
+        <button type="button" onclick="switchTab('errorlog')" id="tab-errorlog" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-book-medical text-rose-600"></i>
+          <span>6. Error Log</span>
+          <span id="badge-error" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">0</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- TAB 1: MATERI INTI -->
+    <section id="view-materi" class="tab-view animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 mb-2">
+            <i class="fa-solid fa-layer-group"></i> Kurikulum Terpadu SKD &amp; SKB Guru Bahasa Inggris
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">12 Modul Materi Inti (TWK, TIU, TKP &amp; Pedagogik/Profesional Inggris)</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Buka penjelasan tiap modul, lalu klik <strong>Tandai Selesai (+20 XP)</strong> untuk mencatat penguasaan materi.</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="filterMateri('ALL')" id="mf-ALL" class="mf-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-700 text-white shadow-sm transition">Semua (12)</button>
+          <button type="button" onclick="filterMateri('SKD')" id="mf-SKD" class="mf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">SKD (6)</button>
+          <button type="button" onclick="filterMateri('SKB')" id="mf-SKB" class="mf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">SKB Inggris (6)</button>
+        </div>
+      </div>
+
+      <div id="materi-list" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 2: TIPS & TRIK -->
+    <section id="view-tips" class="tab-view hidden animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 mb-2">
+          <i class="fa-solid fa-bolt"></i> Strategi Taktis CAT &amp; SKB
+        </span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Tips &amp; Trik Lolos Passing Grade SKD &amp; SKB Guru Bahasa Inggris</h2>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1">Ringkasan manajemen waktu 100 menit CAT SKD, pola soal TKP, serta taktik reading &amp; pedagogik pada SKB.</p>
+      </div>
+
+      <div id="tips-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- TAB 3: LATSOL SKD & SKB -->
+    <section id="view-latsol" class="tab-view hidden animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 mb-2">
+              <i class="fa-solid fa-pen-ruler"></i> Simulasi Soal Terkurasi
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Bank Latihan Soal SKD &amp; SKB Guru Bahasa Inggris</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">Jawaban tepat memberi <strong>+20 XP</strong>. Jawaban kurang tepat otomatis masuk ke <strong>Tab 6 (Error Log)</strong>.</p>
+          </div>
+
+          <button type="button" onclick="resetQuizOnly()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition self-start lg:self-auto">
+            <i class="fa-solid fa-rotate-right mr-1"></i> Ulangi Latsol
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-slate-100">
+          <button type="button" onclick="filterLatsol('ALL')" id="lf-ALL" class="lf-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-sm transition">Semua Soal</button>
+          <button type="button" onclick="filterLatsol('SKD')" id="lf-SKD" class="lf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">SKD (TWK / TIU / TKP)</button>
+          <button type="button" onclick="filterLatsol('SKB')" id="lf-SKB" class="lf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">SKB Guru Bahasa Inggris</button>
+        </div>
+      </div>
+
+      <div id="latsol-list" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 4: SUMBER & KALKULATOR -->
+    <section id="view-sumber" class="tab-view hidden animate-in space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Kalkulator Nilai SKD & SKB -->
+        <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 mb-2">
+              <i class="fa-solid fa-calculator"></i> Simulasi Bobot Nilai
+            </span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Kalkulator Estimasi Nilai SKD &amp; SKB</h2>
+            <p class="text-xs text-slate-600 mt-1">Sesuaikan skor SKD (maks. 550) dan nilai SKB (0–100) serta jalur/status PPG untuk melihat estimasi nilai akhir.</p>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>Skor SKD (TWK + TIU + TKP)</span>
+              <span id="calc-skd-val" class="font-mono text-indigo-700 font-extrabold">410</span>
+            </div>
+            <input id="calc-skd" type="range" min="0" max="550" step="5" value="410" oninput="updateCalculator()" class="w-full accent-indigo-700 cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>Nilai SKB Guru Bahasa Inggris (0–100)</span>
+              <span id="calc-skb-val" class="font-mono text-emerald-700 font-extrabold">82</span>
+            </div>
+            <input id="calc-skb" type="range" min="0" max="100" step="1" value="82" oninput="updateCalculator()" class="w-full accent-emerald-600 cursor-pointer" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="calc-jalur" class="block text-xs font-bold text-slate-700 mb-1">Jenis Formasi</label>
+              <select id="calc-jalur" onchange="updateCalculator()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                <option value="umum">Formasi Umum</option>
+                <option value="cumlaude">Formasi Cumlaude</option>
+              </select>
+            </div>
+            <div>
+              <label for="calc-ppg" class="block text-xs font-bold text-slate-700 mb-1">Status Sertifikasi / PPG</label>
+              <select id="calc-ppg" onchange="updateCalculator()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                <option value="non_ppg">Non-PPG</option>
+                <option value="ppg">Lulusan PPG / Sertifikat Pendidik</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="calc-result-box" class="p-4 rounded-2xl bg-slate-900 text-white space-y-1.5">
+            <div class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">Estimasi Nilai Integrasi</div>
+            <div id="calc-final-score" class="font-mono text-3xl font-extrabold text-white">76.45</div>
+            <p id="calc-status-text" class="text-xs text-slate-300"></p>
+          </div>
+        </div>
+
+        <!-- Sumber Belajar -->
+        <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800 mb-2">
+              <i class="fa-solid fa-bookmark"></i> Referensi &amp; Panduan
+            </span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Sumber Belajar &amp; Rujukan Resmi</h2>
+            <p class="text-xs text-slate-600 mt-1">Akses tautan rujukan resmi seleksi CASN serta materi pengayaan Bahasa Inggris &amp; Kurikulum Merdeka.</p>
+          </div>
+          <div id="sumber-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: JADWAL 30 HARI -->
+    <section id="view-jadwal" class="tab-view hidden animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 mb-2">
+            <i class="fa-solid fa-calendar-check"></i> Rencana Belajar Harian
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Checklist Jadwal Belajar 30 Hari</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Centang setiap hari yang telah kamu tuntaskan untuk memperoleh <strong>+10 XP</strong>.</p>
+        </div>
+        <div class="bg-indigo-50 border border-indigo-200 px-4 py-2.5 rounded-2xl text-center shrink-0">
+          <div class="text-[11px] font-bold text-indigo-700 uppercase">Hari Tuntas</div>
+          <div id="jadwal-count" class="font-mono text-xl font-extrabold text-indigo-900">0 / 30</div>
+        </div>
+      </div>
+
+      <div id="jadwal-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- TAB 6: ERROR LOG -->
+    <section id="view-errorlog" class="tab-view hidden animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700 mb-2">
+            <i class="fa-solid fa-book-medical"></i> Evaluasi Mandiri
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Error Log Soal Kurang Tepat</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Soal yang belum dijawab sempurna di Tab Latsol muncul di sini untuk dilatih ulang.</p>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 px-4 py-2.5 rounded-2xl text-center shrink-0">
+          <div class="text-[11px] font-bold text-rose-600 uppercase">Catatan Salah</div>
+          <div id="err-count-box" class="font-mono text-xl font-extrabold text-rose-700">0 Soal</div>
+        </div>
+      </div>
+
+      <div id="errorlog-list" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="font-bold text-slate-700">RuangCPNS Guru Bahasa Inggris — Masterclass SKD &amp; SKB 2026</div>
+      <div>Progres <strong id="ftr-peserta-nama" class="text-indigo-700">Peserta Tamu</strong> (XP, Checklist 30 Hari &amp; Error Log) tersimpan otomatis per profil di browsermu.</div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. SAFE STORAGE & MULTI-PROFILE LOGIN STATE MANAGEMENT
+    // =========================================================================
+    const MULTI_STORAGE_KEY = 'ruangcpns_guru_inggris_profiles_v2';
+    const memFallback = {};
+
+    const store = {
+      get(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return memFallback[key] !== undefined ? memFallback[key] : fallback;
+        }
+      },
+      set(key, val) {
+        memFallback[key] = val;
+        try {
+          window.localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      }
+    };
+
+    function createEmptyProgress() {
+      return {
+        xp: 0,
+        streak: 1,
+        lastVisit: new Date().toDateString(),
+        doneModules: [],
+        doneDays: [],
+        quizAnswers: {},
+        errorLogIds: []
+      };
+    }
+
+    function makeProfileId(name) {
+      const slug = String(name || 'peserta')
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return `usr_${slug || 'tamu'}`;
+    }
+
+    function getInitials(name) {
+      const parts = String(name || 'PT').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'PT';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function loadMultiStore() {
+      let db = store.get(MULTI_STORAGE_KEY, null);
+      if (!db || typeof db !== 'object' || !db.profiles || Object.keys(db.profiles).length === 0) {
+        db = {
+          activeId: 'usr_peserta-tamu',
+          profiles: {
+            'usr_peserta-tamu': {
+              id: 'usr_peserta-tamu',
+              name: 'Peserta Tamu',
+              jalur: 'Non-PPG • Formasi Umum',
+              createdAt: new Date().toISOString(),
+              progress: createEmptyProgress()
+            }
+          }
+        };
+        store.set(MULTI_STORAGE_KEY, db);
+      }
+      if (!db.activeId || !db.profiles[db.activeId]) {
+        db.activeId = Object.keys(db.profiles)[0];
+      }
+      return db;
+    }
+
+    let accountDb = loadMultiStore();
+    let state = accountDb.profiles[accountDb.activeId].progress;
+
+    function touchStreakIfNeeded(prog) {
+      const today = new Date().toDateString();
+      if (!prog.lastVisit) {
+        prog.lastVisit = today;
+        prog.streak = 1;
+      } else if (prog.lastVisit !== today) {
+        prog.streak = (prog.streak || 1) + 1;
+        prog.lastVisit = today;
+      }
+    }
+    touchStreakIfNeeded(state);
+
+    function saveState() {
+      if (accountDb.profiles[accountDb.activeId]) {
+        accountDb.profiles[accountDb.activeId].progress = state;
+      }
+      store.set(MULTI_STORAGE_KEY, accountDb);
+      updateHeader();
+    }
+
+    function syncCalculatorWithActiveProfile() {
+      const activeProfile = accountDb.profiles[accountDb.activeId];
+      if (!activeProfile) return;
+      const jalurSel = document.getElementById('calc-jalur');
+      const ppgSel = document.getElementById('calc-ppg');
+      if (jalurSel) jalurSel.value = /cumlaude/i.test(activeProfile.jalur) ? 'cumlaude' : 'umum';
+      if (ppgSel) ppgSel.value = /lulusan ppg/i.test(activeProfile.jalur) ? 'ppg' : 'non_ppg';
+      updateCalculator();
+    }
+
+    function rerenderAllViewsForProfile() {
+      openExpSet.clear();
+      updateHeader();
+      syncCalculatorWithActiveProfile();
+      renderMateri();
+      renderLatsol();
+      renderJadwal();
+      renderErrorLog();
+      renderAuthModalList();
+    }
+
+    function openAuthModal() {
+      const active = accountDb.profiles[accountDb.activeId];
+      const nameInp = document.getElementById('inp-peserta-nama');
+      const jalurSel = document.getElementById('inp-peserta-jalur');
+      if (nameInp) {
+        nameInp.value = active && active.id !== 'usr_peserta-tamu' ? active.name : '';
+      }
+      if (jalurSel && active) {
+        jalurSel.value = active.jalur || 'Non-PPG • Formasi Umum';
+      }
+      renderAuthModalList();
+      document.getElementById('auth-modal').classList.remove('hidden');
+      setTimeout(() => nameInp && nameInp.focus(), 50);
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function handleLoginSubmit(ev) {
+      ev.preventDefault();
+      const nameInp = document.getElementById('inp-peserta-nama');
+      const jalurSel = document.getElementById('inp-peserta-jalur');
+      const cleanName = (nameInp.value || '').trim().replace(/\s+/g, ' ');
+      if (!cleanName) return;
+
+      const id = makeProfileId(cleanName);
+      const jalur = jalurSel.value || 'Non-PPG • Formasi Umum';
+
+      if (!accountDb.profiles[id]) {
+        accountDb.profiles[id] = {
+          id,
+          name: cleanName,
+          jalur,
+          createdAt: new Date().toISOString(),
+          progress: createEmptyProgress()
+        };
+        showToast(`Profil "${cleanName}" dibuat & aktif!`, 'fa-user-check');
+      } else {
+        accountDb.profiles[id].name = cleanName;
+        accountDb.profiles[id].jalur = jalur;
+        touchStreakIfNeeded(accountDb.profiles[id].progress);
+        showToast(`Selamat datang kembali, ${cleanName}!`, 'fa-right-to-bracket');
+      }
+
+      accountDb.activeId = id;
+      state = accountDb.profiles[id].progress;
+      saveState();
+      rerenderAllViewsForProfile();
+      closeAuthModal();
+    }
+
+    function switchProfile(id) {
+      if (!accountDb.profiles[id]) return;
+      accountDb.activeId = id;
+      state = accountDb.profiles[id].progress;
+      touchStreakIfNeeded(state);
+      saveState();
+      rerenderAllViewsForProfile();
+      showToast(`Beralih ke profil ${accountDb.profiles[id].name}`, 'fa-user-graduate');
+      closeAuthModal();
+    }
+
+    function deleteProfile(id) {
+      const keys = Object.keys(accountDb.profiles);
+      if (keys.length <= 1) {
+        showToast('Minimal harus ada 1 profil tersimpan.', 'fa-circle-info');
+        return;
+      }
+      const targetName = accountDb.profiles[id]?.name || 'Profil';
+      delete accountDb.profiles[id];
+      if (accountDb.activeId === id) {
+        accountDb.activeId = Object.keys(accountDb.profiles)[0];
+        state = accountDb.profiles[accountDb.activeId].progress;
+      }
+      saveState();
+      rerenderAllViewsForProfile();
+      showToast(`Profil "${targetName}" dihapus.`, 'fa-trash');
+    }
+
+    function exportProgressJSON() {
+      try {
+        const payload = {
+          app: 'RuangCPNS Guru Bahasa Inggris',
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          data: accountDb
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ruangcpns-inggris-progres-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON berhasil diunduh!', 'fa-download');
+      } catch (e) {
+        showToast('Gagal mengekspor file JSON.', 'fa-triangle-exclamation');
+      }
+    }
+
+    function importProgressJSON(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(String(e.target.result || '{}'));
+          const importedDb = parsed.data && parsed.data.profiles ? parsed.data : parsed;
+          if (!importedDb || !importedDb.profiles || typeof importedDb.profiles !== 'object') {
+            showToast('Format file JSON tidak valid.', 'fa-triangle-exclamation');
+            return;
+          }
+          accountDb = {
+            activeId: importedDb.activeId && importedDb.profiles[importedDb.activeId]
+              ? importedDb.activeId
+              : Object.keys(importedDb.profiles)[0],
+            profiles: importedDb.profiles
+          };
+          state = accountDb.profiles[accountDb.activeId].progress || createEmptyProgress();
+          accountDb.profiles[accountDb.activeId].progress = state;
+          saveState();
+          rerenderAllViewsForProfile();
+          showToast('Progres berhasil dipulihkan dari JSON!', 'fa-upload');
+        } catch (err) {
+          showToast('File JSON rusak atau tidak dapat dibaca.', 'fa-triangle-exclamation');
+        } finally {
+          ev.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderAuthModalList() {
+      const listEl = document.getElementById('auth-profile-list');
+      const countEl = document.getElementById('auth-profile-count');
+      if (!listEl) return;
+
+      const profiles = Object.values(accountDb.profiles);
+      if (countEl) countEl.textContent = `${profiles.length} Profil`;
+
+      listEl.innerHTML = profiles.map(p => {
+        const isCurrent = p.id === accountDb.activeId;
+        const prog = p.progress || createEmptyProgress();
+        const totalTasks = modulesData.length + 30;
+        const doneTasks = (prog.doneModules ? prog.doneModules.length : 0) + (prog.doneDays ? prog.doneDays.length : 0);
+        const pct = Math.round((doneTasks / totalTasks) * 100);
+
+        return `
+          <div class="p-3 rounded-2xl border flex items-center justify-between gap-3 ${isCurrent ? 'bg-indigo-50/80 border-indigo-400' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${isCurrent ? 'bg-indigo-700 text-white' : 'bg-slate-200 text-slate-700'}">
+                ${getInitials(p.name)}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${p.name}</span>
+                  ${isCurrent ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">AKTIF</span>' : ''}
+                </div>
+                <div class="text-[11px] text-slate-500 truncate">${p.jalur || 'Non-PPG • Formasi Umum'} • <strong class="font-mono text-indigo-700">${prog.xp || 0} XP</strong> • ${pct}%</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!isCurrent ? `
+                <button type="button" onclick="switchProfile('${p.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold transition">
+                  Pilih
+                </button>
+              ` : ''}
+              ${profiles.length > 1 ? `
+                <button type="button" onclick="deleteProfile('${p.id}')" title="Hapus Profil" class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs transition">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Toast & Confetti
+    let toastTimer = null;
+    function showToast(msg, icon = 'fa-star') {
+      const el = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      const iconEl = document.getElementById('toast-icon');
+      if (!el || !msgEl) return;
+      msgEl.textContent = msg;
+      if (iconEl) iconEl.className = `fa-solid ${icon} text-amber-400`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.remove('translate-y-3', 'opacity-0'), 10);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('translate-y-3', 'opacity-0');
+        setTimeout(() => el.classList.add('hidden'), 260);
+      }, 2400);
+    }
+
+    function burstConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#4f46e5', '#0284c7', '#10b981', '#f59e0b', '#f43f5e'];
+      const bits = Array.from({ length: 75 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        w: Math.random() * 6 + 4,
+        h: Math.random() * 8 + 5,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        vy: Math.random() * 3 + 2.5,
+        vx: Math.random() * 2 - 1
+      }));
+      let n = 0;
+      function step() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        bits.forEach(b => {
+          b.y += b.vy;
+          b.x += b.vx;
+          ctx.fillStyle = b.c;
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+        });
+        n++;
+        if (n < 95) requestAnimationFrame(step);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      step();
+    }
+
+    function openResetModal() {
+      const active = accountDb.profiles[accountDb.activeId];
+      const nameSpan = document.getElementById('reset-target-name');
+      if (nameSpan && active) nameSpan.textContent = active.name;
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmResetAll() {
+      const fresh = createEmptyProgress();
+      fresh.streak = state.streak || 1;
+      fresh.lastVisit = new Date().toDateString();
+      state = fresh;
+      if (accountDb.profiles[accountDb.activeId]) {
+        accountDb.profiles[accountDb.activeId].progress = state;
+      }
+      store.set(MULTI_STORAGE_KEY, accountDb);
+      openExpSet.clear();
+      updateHeader();
+      renderMateri();
+      renderLatsol();
+      renderJadwal();
+      renderErrorLog();
+      renderAuthModalList();
+      closeResetModal();
+      showToast('Progres profil aktif berhasil direset!', 'fa-rotate-left');
+    }
+
+    // =========================================================================
+    // 2. DATA TAB 1: 12 MODUL MATERI INTI (TWK, TIU, TKP, SKB GURU INGGRIS)
+    // =========================================================================
+    const modulesData = [
+      {
+        id: 'm-1', group: 'SKD', tag: 'SKD • TWK', badge: 'bg-indigo-100 text-indigo-800',
+        title: 'Modul 1: Pilar Negara, Pancasila & UUD NRI Tahun 1945',
+        summary: 'Pengamalan nilai Pancasila dalam kehidupan berbangsa, pokok pikiran pembukaan, serta kewenangan lembaga negara.',
+        keyPoint: 'Fokus pada penerapan kontekstual nilai sila ke-1 s.d. ke-5 dan hubungan antarlembaga negara pasca-amandemen UUD 1945.',
+        detail: 'Soal TWK modern jarang menanyakan hafalan pasal mentah saja, melainkan studi kasus dilema konstitusional, demokrasi deliberatif, dan tata kelola pemerintahan yang bersih.'
+      },
+      {
+        id: 'm-2', group: 'SKD', tag: 'SKD • TWK', badge: 'bg-indigo-100 text-indigo-800',
+        title: 'Modul 2: Nasionalisme, Bela Negara & Bahasa Indonesia Baku',
+        summary: 'Sikap cinta tanah air di era digital, ketahanan nasional, serta kaidah EYD V dan kalimat efektif.',
+        keyPoint: 'Bela negara mencakup aspek fisik maupun non-fisik (literasi digital, integritas profesi, dan moderasi berbangsa).',
+        detail: 'Dalam sub-aspek bahasa Indonesia, perhatikan ketepatan imbuhan, tanda baca koma/titik koma, serta kehematan kata tanpa pleonasme.'
+      },
+      {
+        id: 'm-3', group: 'SKD', tag: 'SKD • TIU', badge: 'bg-sky-100 text-sky-800',
+        title: 'Modul 3: Penalaran Verbal — Analogi, Silogisme & Analitis',
+        summary: 'Menentukan hubungan logis antar-kata, penarikan kesimpulan sah dari premis, dan pemecahan urutan/penempatan.',
+        keyPoint: 'Pada silogisme, hindari kesimpulan partikular/khusus jika salah satu premis bersifat negatif atau partikular.',
+        detail: 'Tulis hubungan kata dalam kalimat pendek (misal: "TERMOMETER : SUHU = alat untuk mengukur...") agar tidak terjebak urutan terbalik.'
+      },
+      {
+        id: 'm-4', group: 'SKD', tag: 'SKD • TIU', badge: 'bg-sky-100 text-sky-800',
+        title: 'Modul 4: Penalaran Numerik — Aritmetika, Deret & Perbandingan',
+        summary: 'Pola deret bertingkat/fibonacci/larik ganda, pecahan/persentase, kecepatan-jarak-waktu, dan perbandingan kuantitatif.',
+        keyPoint: 'Selalu cek pola selisih tingkat 1, selisih tingkat 2, perkalian/pembagian, atau selang-seling (larik 1 & larik 2).',
+        detail: 'Gunakan pendekatan estimasi dan penyederhanaan pecahan sebelum mengalikan angka besar agar menghemat waktu di CAT.'
+      },
+      {
+        id: 'm-5', group: 'SKD', tag: 'SKD • TIU', badge: 'bg-sky-100 text-sky-800',
+        title: 'Modul 5: Penalaran Figural — Serial, Ketidaksamaan & Rotasi',
+        summary: 'Membaca perubahan bentuk, jumlah elemen, warna/arsiran, pencerminan, dan rotasi sudut searah/berlawanan jarum jam.',
+        keyPoint: 'Pisahkan analisis per elemen (bentuk luar, elemen dalam, titik/garis) dan perhatikan apakah rotasi disertai pencerminan.',
+        detail: 'Soal figural menguji kecepatan visual; tetapkan 1 ciri pembeda utama sejak 5 detik pertama.'
+      },
+      {
+        id: 'm-6', group: 'SKD', tag: 'SKD • TKP', badge: 'bg-emerald-100 text-emerald-800',
+        title: 'Modul 6: Karakteristik Pribadi (Pelayanan Publik, Jejaring, Sosial Budaya, TIK, Profesionalisme & Anti-Radikalisme)',
+        summary: 'Memilih respons terbaik (skor 1–5) pada situasi kerja, pelayanan prima, adaptasi teknologi, dan pencegahan intoleransi.',
+        keyPoint: 'Orientasi utama: proaktif, solutif, kolaboratif, mematuhi aturan/etika ASN, dan berorientasi pada kepentingan layanan.',
+        detail: 'Hindari opsi yang reaktif menyalahkan pihak lain, mengabaikan prosedur, atau pasif saat melihat potensi konflik/radikalisme.'
+      },
+      {
+        id: 'm-7', group: 'SKB', tag: 'SKB • Pedagogik', badge: 'bg-amber-100 text-amber-800',
+        title: 'Modul 7: Kurikulum Merdeka, Capaian Pembelajaran (CP) & ATP Bahasa Inggris',
+        summary: 'Penyusunan Alur Tujuan Pembelajaran (ATP), Modul Ajar, diferensiasi pembelajaran, dan integrasi Profil Pelajar Pancasila.',
+        keyPoint: 'CP Fase D (SMP) dan Fase E–F (SMA/SMK) berfokus pada kompetensi komunikatif multimodal (menyimak-berbicara, membaca-memirsa, menulis-mempresentasikan).',
+        detail: 'Sesuaikan aktivitas pembelajaran dan asesmen dengan tingkat kesiapan, minat, dan profil belajar peserta didik.'
+      },
+      {
+        id: 'm-8', group: 'SKB', tag: 'SKB • Pedagogik', badge: 'bg-amber-100 text-amber-800',
+        title: 'Modul 8: Pendekatan, Metode & Asesmen Pembelajaran Bahasa Inggris',
+        summary: 'Genre-Based Approach (GBA), Task-Based Language Teaching (TBLT), Communicative Language Teaching (CLT), serta Asesmen Formatif/Sumatif.',
+        keyPoint: 'Tahapan GBA: Building Knowledge of the Field (BKOF) → Modelling of the Text (MOT) → Joint Construction (JCOT) → Independent Construction (ICOT).',
+        detail: 'Asesmen formatif digunakan untuk umpan balik perbaikan proses belajar, sedangkan sumatif menilai ketercapaian tujuan pembelajaran.'
+      },
+      {
+        id: 'm-9', group: 'SKB', tag: 'SKB • Profesional', badge: 'bg-rose-100 text-rose-800',
+        title: 'Modul 9: Reading Comprehension, Inference, Tone & Text Structure',
+        summary: 'Menentukan main idea, implicit meaning, author’s purpose/tone, cohesion devices, dan generic structure berbagai teks.',
+        keyPoint: 'Bedakan explicit fact (tersurat) dengan inference (simpulan logis berdasarkan petunjuk teks tanpa asumsi liar).',
+        detail: 'Perhatikan penanda kohesi (however, consequently, whereas, moreover) untuk memahami pergeseran argumen penulis.'
+      },
+      {
+        id: 'm-10', group: 'SKB', tag: 'SKB • Profesional', badge: 'bg-rose-100 text-rose-800',
+        title: 'Modul 10: Advanced Grammar, Syntax, Clauses & Error Analysis',
+        summary: 'Subject-verb agreement kompleks, tenses & modals, conditionals, subjunctive, passive voice, participle clauses, dan parallelisme.',
+        keyPoint: 'Selalu identifikasi head noun subjek dan main verb utama sebelum memeriksa kesesuaian bentuk kata atau klausa.',
+        detail: 'Pada analisis kesalahan kalimat, periksa kelengkapan klausa, kesejajaran bentuk kata, preposisi idiomatik, dan rujukan pronoun.'
+      },
+      {
+        id: 'm-11', group: 'SKB', tag: 'SKB • Profesional', badge: 'bg-rose-100 text-rose-800',
+        title: 'Modul 11: Discourse, Pragmatics, Speech Acts & Genre of Texts',
+        summary: 'Koherensi wacana, implicature, speech acts (directive, commissive, expressive), serta karakteristik teks fungsional & esai.',
+        keyPoint: 'Makna pragmatik bergantung pada konteks tuturan dan maksud penutur, bukan sekadar arti kamus literal.',
+        detail: 'Kenali struktur retoris teks (narrative, analytical/hortatory exposition, discussion, explanation, report) dan ciri kebahasaannya.'
+      },
+      {
+        id: 'm-12', group: 'SKB', tag: 'SKB • Profesional', badge: 'bg-rose-100 text-rose-800',
+        title: 'Modul 12: Linguistics (Phonetics, Morphology, Semantics) & ELT Media',
+        summary: 'Fonologi/fonetik dasar, morfologi (affixation, compounding, derivation), semantik leksikal, dan pemanfaatan media/TPACK.',
+        keyPoint: 'Derivational affixes sering mengubah kelas kata (misal: teach [V] → teacher [N], create [V] → creative [Adj]).',
+        detail: 'Integrasi teknologi pembelajaran (TPACK) harus relevan dengan tujuan komunikatif bahasa Inggris dan kondisi kelas.'
+      }
+    ];
+
+    let activeMateriFilter = 'ALL';
+    const openExpSet = new Set(['m-1', 'm-7']);
+
+    function filterMateri(group) {
+      activeMateriFilter = group;
+      document.querySelectorAll('.mf-btn').forEach(b => {
+        b.className = 'mf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      document.getElementById(`mf-${group}`).className = 'mf-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-700 text-white shadow-sm transition';
+      renderMateri();
+    }
+
+    function toggleModuleExpand(id) {
+      if (openExpSet.has(id)) openExpSet.delete(id);
+      else openExpSet.add(id);
+      renderMateri();
+    }
+
+    function toggleModuleDone(id, ev) {
+      ev.stopPropagation();
+      const idx = state.doneModules.indexOf(id);
+      if (idx === -1) {
+        state.doneModules.push(id);
+        state.xp += 20;
+        showToast('Modul ditandai selesai! +20 XP', 'fa-circle-check');
+        if (state.doneModules.length === modulesData.length) burstConfetti();
+      } else {
+        state.doneModules.splice(idx, 1);
+        state.xp = Math.max(0, state.xp - 20);
+        showToast('Status modul dibatalkan (-20 XP)', 'fa-rotate-left');
+      }
+      saveState();
+      renderMateri();
+    }
+
+    function renderMateri() {
+      const list = activeMateriFilter === 'ALL' ? modulesData : modulesData.filter(m => m.group === activeMateriFilter);
+      document.getElementById('materi-list').innerHTML = list.map(m => {
+        const done = state.doneModules.includes(m.id);
+        const expanded = openExpSet.has(m.id);
+        return `
+          <div class="bg-white rounded-3xl border ${done ? 'border-emerald-300 bg-emerald-50/15' : 'border-slate-200'} shadow-sm overflow-hidden transition">
+            <div onclick="toggleModuleExpand('${m.id}')" class="p-5 cursor-pointer hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${m.badge}">${m.tag}</span>
+                  ${done ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-check mr-1"></i>Tuntas</span>' : ''}
+                </div>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${m.title}</h3>
+                <p class="text-xs sm:text-sm text-slate-600">${m.summary}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                <button type="button" onclick="toggleModuleDone('${m.id}', event)" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ${done ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 border border-slate-200'}">
+                  <i class="fa-solid ${done ? 'fa-square-check' : 'fa-square'}"></i>
+                  <span>${done ? 'Tuntas (+20 XP)' : 'Tandai Selesai (+20 XP)'}</span>
+                </button>
+                <div class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600">
+                  <i class="fa-solid fa-chevron-${expanded ? 'up' : 'down'} text-xs"></i>
+                </div>
+              </div>
+            </div>
+
+            ${expanded ? `
+              <div class="px-5 pb-5 pt-2 border-t border-slate-100 bg-white space-y-3 animate-in">
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm font-bold text-amber-950">
+                  <i class="fa-solid fa-bolt text-amber-500 mr-1.5"></i>Poin Kunci: ${m.keyPoint}
+                </div>
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${m.detail}</p>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 3. DATA TAB 2: TIPS & TRIK SKD & SKB
+    // =========================================================================
+    const tipsData = [
+      {
+        badge: 'Manajemen Waktu SKD (100 Menit)', color: 'bg-indigo-100 text-indigo-800',
+        title: 'Alokasi Waktu 100 Menit untuk 110 Soal CAT',
+        desc: 'TWK (30 soal): ~25 menit • TIU (35 soal): ~35 menit • TKP (45 soal): ~35 menit • Buffer cek ulang: 5 menit. Jangan terpaku lebih dari 75 detik pada satu soal hitungan.',
+        tip: 'Gunakan sistem flag/tandai jika ragu pada TIU, lalu kembali setelah seluruh soal terselesaikan.'
+      },
+      {
+        badge: 'Strategi TKP Skor 5', color: 'bg-emerald-100 text-emerald-800',
+        title: 'Pola Jawaban Bernilai Tinggi di TKP',
+        desc: 'Pilih tindakan yang paling mandiri, konstruktif, menghargai keberagaman, mematuhi etika/aturan, dan berupaya mencari solusi tanpa mengorbankan integritas.',
+        tip: 'Hindari opsi ekstrem yang mengabaikan tugas tim atau menyerahkan masalah begitu saja kepada atasan.'
+      },
+      {
+        badge: 'SKB Pedagogik Bahasa Inggris', color: 'bg-amber-100 text-amber-800',
+        title: 'Menghubungkan Tujuan Pembelajaran, Aktivitas & Asesmen',
+        desc: 'Setiap pertanyaan pedagogik menuntut keselarasan (constructive alignment) antara Capaian Pembelajaran, langkah pembelajaran (BKOF–MOT–JCOT–ICOT), dan instrumen penilaian.',
+        tip: 'Jika siswa kesulitan menulis teks eksposisi, berikan scaffolding berupa model teks, kosakata kunci, dan kerangka paragraf bertahap.'
+      },
+      {
+        badge: 'SKB Reading & Grammar', color: 'bg-sky-100 text-sky-800',
+        title: 'Ketelitian Inferensi & Struktur Kalimat Kompleks',
+        desc: 'Pastikan simpulan bacaan didukung langsung oleh informasi dalam teks. Pada soal tata bahasa, periksa kesesuaian subjek-predikat, klausa penghubung, dan paralelisme.',
+        tip: 'Waspadai kata transisi berlawanan (although, whereas, despite, nevertheless) yang sering mengubah arah makna kalimat.'
+      }
+    ];
+
+    function renderTips() {
+      document.getElementById('tips-grid').innerHTML = tipsData.map(t => `
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${t.badge} ${t.color}">${t.badge}</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${t.title}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${t.desc}</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 border-l-4 border-indigo-600 text-xs text-slate-800 font-medium">
+            <strong>Trik Cepat:</strong> ${t.tip}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 4. DATA TAB 3: BANK LATIHAN SOAL SKD & SKB
+    // =========================================================================
+    const quizData = [
+      {
+        id: 'q-twk-1', group: 'SKD', label: 'SKD • TWK',
+        question: 'Dalam sebuah rapat karang taruna menjelang peringatan Hari Sumpah Pemuda, muncul perbedaan pendapat mengenai konsep acara pentas seni daerah. Sikap yang paling mencerminkan pengamalan nilai persatuan dan demokrasi Pancasila adalah...',
+        options: [
+          'Memaksakan konsep pribadi karena merasa paling berpengalaman mengorganisasi acara',
+          'Menunda rapat tanpa batas waktu hingga semua anggota memiliki pendapat yang sama',
+          'Memfasilitasi musyawarah terbuka, menghargai tiap gagasan, dan menyepakati keputusan bersama demi kepentingan bersama',
+          'Menyerahkan seluruh keputusan kepada ketua panitia tanpa mendengarkan masukan anggota'
+        ],
+        correct: 2,
+        explanation: 'Nilai persatuan dan kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan tercermin pada sikap terbuka, menghargai perbedaan, dan bermusyawarah mencapai mufakat.'
+      },
+      {
+        id: 'q-tiu-1', group: 'SKD', label: 'SKD • TIU',
+        question: 'Perhatikan deret angka berikut: 3, 6, 12, 24, 48, ... Angka berikutnya yang tepat adalah...',
+        options: ['72', '84', '96', '108'],
+        correct: 2,
+        explanation: 'Setiap suku pada deret tersebut dikalikan 2 secara konsisten (3×2=6, 6×2=12, 12×2=24, 24×2=48). Maka suku berikutnya adalah 48 × 2 = 96.'
+      },
+      {
+        id: 'q-tkp-1', group: 'SKD', label: 'SKD • TKP',
+        question: 'Saat jam layanan administrasi sekolah hampir berakhir, seorang wali murid datang tergesa-gesa untuk mengurus surat keterangan yang dibutuhkan esok hari. Apa tindakan terbaik Anda?',
+        options: [
+          'Langsung menolak karena jam pelayanan sudah habis dan memintanya datang besok pagi',
+          'Melayani dengan ramah sesuai prosedur yang berlaku dan menyelesaikan berkas secepat serta setepat mungkin',
+          'Memintanya mengurus sendiri ke bagian lain tanpa memberikan arahan yang jelas',
+          'Mengeluh di depan wali murid bahwa datang terlalu mepet waktu pulang'
+        ],
+        correct: 1,
+        explanation: 'Pelayanan publik yang prima mengutamakan keramahan, ketepatan prosedur, dan solusi yang membantu pengguna layanan secara profesional.'
+      },
+      {
+        id: 'q-skb-1', group: 'SKB', label: 'SKB • Pedagogik',
+        question: 'In a Genre-Based Approach (GBA) lesson on analytical exposition texts, which stage is most appropriate for having students collaboratively draft an argument paragraph with the teacher before writing independently?',
+        options: [
+          'Building Knowledge of the Field (BKOF)',
+          'Modelling of the Text (MOT)',
+          'Joint Construction of the Text (JCOT)',
+          'Independent Construction of the Text (ICOT)'
+        ],
+        correct: 2,
+        explanation: 'Joint Construction of the Text (JCOT) adalah tahap penyusunan teks secara kolaboratif antara guru dan peserta didik (atau antar-peserta didik dengan bimbingan guru) sebelum beralih ke penulisan mandiri (ICOT).'
+      },
+      {
+        id: 'q-skb-2', group: 'SKB', label: 'SKB • Profesional',
+        question: 'Choose the correct option to complete the sentence: "Had the curriculum committee _____ the feedback earlier, the syllabus revision would have been smoother."',
+        options: [
+          'reviewed',
+          'had reviewed',
+          'been reviewed',
+          'reviewing'
+        ],
+        correct: 1,
+        explanation: 'Kalimat ini merupakan inverted third conditional ("If the curriculum committee had reviewed..."). Setelah subjek "the curriculum committee", bentuk kata kerja yang tepat adalah past participle "reviewed" (dalam bentuk "Had + S + V3").'
+      },
+      {
+        id: 'q-skb-3', group: 'SKB', label: 'SKB • Reading & Discourse',
+        question: 'When a speaker says, "It’s quite warm in here, isn’t it?" while walking toward a closed window in a stuffy classroom, what indirect speech act is most likely being performed?',
+        options: [
+          'A request or suggestion to open the window or improve ventilation',
+          'A formal definition of room temperature',
+          'A promise to turn off the classroom lights',
+          'A denial that the classroom feels warm'
+        ],
+        correct: 0,
+        explanation: 'Secara pragmatik, pernyataan mengenai kondisi ruangan yang panas di dekat jendela tertutup berfungsi sebagai tuturan tidak langsung (indirect speech act) berupa permintaan atau ajakan untuk membuka jendela/mengatur sirkulasi udara.'
+      }
+    ];
+
+    let activeLatsolFilter = 'ALL';
+    const openQuizExpSet = new Set();
+
+    function filterLatsol(group) {
+      activeLatsolFilter = group;
+      document.querySelectorAll('.lf-btn').forEach(b => {
+        b.className = 'lf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      document.getElementById(`lf-${group}`).className = 'lf-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-sm transition';
+      renderLatsol();
+    }
+
+    function selectQuizAnswer(qId, optIdx) {
+      const q = quizData.find(item => item.id === qId);
+      if (!q) return;
+
+      const prevAns = state.quizAnswers[qId];
+      const wasCorrectBefore = prevAns === q.correct;
+      const isNowCorrect = optIdx === q.correct;
+
+      state.quizAnswers[qId] = optIdx;
+      openQuizExpSet.add(qId);
+
+      if (isNowCorrect) {
+        if (!wasCorrectBefore) {
+          state.xp += 20;
+          showToast('Jawaban tepat! +20 XP', 'fa-star');
+        } else {
+          showToast('Jawaban tepat!', 'fa-circle-check');
+        }
+        state.errorLogIds = state.errorLogIds.filter(id => id !== qId);
+        if (quizData.every(item => state.quizAnswers[item.id] === item.correct)) {
+          burstConfetti();
+        }
+      } else {
+        if (wasCorrectBefore) {
+          state.xp = Math.max(0, state.xp - 20);
+        }
+        if (!state.errorLogIds.includes(qId)) {
+          state.errorLogIds.push(qId);
+        }
+        showToast('Kurang tepat! Masuk ke Error Log.', 'fa-book-medical');
+      }
+
+      saveState();
+      renderLatsol();
+      renderErrorLog();
+    }
+
+    function resetQuizOnly() {
+      state.quizAnswers = {};
+      state.errorLogIds = [];
+      openQuizExpSet.clear();
+      saveState();
+      renderLatsol();
+      renderErrorLog();
+      showToast('Jawaban latsol & Error Log direset.', 'fa-rotate-right');
+    }
+
+    function renderLatsol() {
+      const list = activeLatsolFilter === 'ALL' ? quizData : quizData.filter(q => q.group === activeLatsolFilter);
+      const letters = ['A', 'B', 'C', 'D'];
+
+      document.getElementById('latsol-list').innerHTML = list.map((q, idx) => {
+        const chosen = state.quizAnswers[q.id];
+        const answered = chosen !== undefined;
+        const isCorrect = chosen === q.correct;
+        const showExp = openQuizExpSet.has(q.id);
+
+        return `
+          <div id="qcard-${q.id}" class="bg-white rounded-3xl p-5 sm:p-6 border ${answered ? (isCorrect ? 'border-emerald-300' : 'border-rose-300') : 'border-slate-200'} shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-slate-900 text-white font-mono text-xs font-extrabold flex items-center justify-center">${idx + 1}</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${q.group === 'SKD' ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800'}">${q.label}</span>
+              </div>
+              ${answered ? `<span class="text-xs font-extrabold ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}">${isCorrect ? '✓ Benar' : `✗ Kunci: ${letters[q.correct]}`}</span>` : ''}
+            </div>
+
+            <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">${q.question}</p>
+
+            <div class="grid grid-cols-1 gap-2.5">
+              ${q.options.map((opt, i) => {
+                let cls = 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800';
+                let badgeCls = 'bg-slate-100 text-slate-700';
+                if (answered) {
+                  if (i === q.correct) {
+                    cls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold';
+                    badgeCls = 'bg-emerald-600 text-white';
+                  } else if (i === chosen) {
+                    cls = 'border-rose-500 bg-rose-50 text-rose-950 font-bold';
+                    badgeCls = 'bg-rose-600 text-white';
+                  } else {
+                    cls = 'border-slate-200 bg-slate-50/70 text-slate-400';
+                  }
+                }
+                return `
+                  <button type="button" onclick="selectQuizAnswer('${q.id}', ${i})" class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 text-xs sm:text-sm ${cls}">
+                    <span class="w-6 h-6 rounded-lg font-mono text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${badgeCls}">${letters[i]}</span>
+                    <span class="flex-1 leading-relaxed">${opt}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${answered && showExp ? `
+              <div class="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200 text-xs sm:text-sm text-slate-800 leading-relaxed animate-in">
+                <strong class="text-indigo-900 block mb-1"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>Pembahasan:</strong>
+                ${q.explanation}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. DATA TAB 4: SUMBER BELAJAR & KALKULATOR ESTIMASI NILAI
+    // =========================================================================
+    const sumberData = [
+      {
+        title: 'Portal Resmi CASN / SSCASN (BKN)',
+        desc: 'Rujukan resmi informasi jadwal seleksi, pengumuman formasi, ketentuan administrasi, dan hasil seleksi CPNS.',
+        url: 'https://sscasn.bkn.go.id/'
+      },
+      {
+        title: 'Pusat Asesmen Pembelajaran & Kurikulum Merdeka',
+        desc: 'Rujukan Capaian Pembelajaran (CP), ATP, dan prinsip asesmen pembelajaran pada satuan pendidikan.',
+        url: 'https://kurikulum.kemdikbud.go.id/'
+      },
+      {
+        title: 'British Council — LearnEnglish & TeachingEnglish',
+        desc: 'Sumber bacaan akademik, tata bahasa, serta metodologi pengajaran bahasa Inggris komunikatif.',
+        url: 'https://www.teachingenglish.org.uk/'
+      }
+    ];
+
+    function renderSumber() {
+      document.getElementById('sumber-list').innerHTML = sumberData.map(s => `
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">${s.title}</h3>
+            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${s.desc}</p>
+          </div>
+          <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold transition shrink-0 self-start sm:self-center inline-flex items-center gap-1.5">
+            <span>Buka</span>
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </a>
+        </div>
+      `).join('');
+    }
+
+    function updateCalculator() {
+      const skdRaw = parseFloat(document.getElementById('calc-skd').value || '410');
+      const skbRaw = parseFloat(document.getElementById('calc-skb').value || '82');
+      const jalur = document.getElementById('calc-jalur').value;
+      const ppg = document.getElementById('calc-ppg').value;
+
+      document.getElementById('calc-skd-val').textContent = skdRaw;
+      document.getElementById('calc-skb-val').textContent = skbRaw;
+
+      // Bobot simulasi: SKD 40% (skala 550 -> 100), SKB 60% (skala 0-100)
+      const skdNorm = Math.min(100, (skdRaw / 550) * 100);
+      let finalScore = (skdNorm * 0.4) + (skbRaw * 0.6);
+
+      if (ppg === 'ppg') {
+        finalScore = Math.min(100, finalScore + 2.5);
+      }
+      if (jalur === 'cumlaude') {
+        finalScore = Math.min(100, finalScore + 1.0);
+      }
+
+      const rounded = finalScore.toFixed(2);
+      document.getElementById('calc-final-score').textContent = rounded;
+
+      let statusMsg = 'Simulasi bobot 40% SKD + 60% SKB. Tetap sesuaikan dengan ketentuan instansi masing-masing pada tahun berjalan.';
+      if (finalScore >= 75) {
+        statusMsg = 'Sangat kompetitif! Pertahankan akurasi TIU/TWK/TKP dan kuasai seluruh kisi-kisi pedagogik & profesional Bahasa Inggris.';
+      } else if (finalScore >= 65) {
+        statusMsg = 'Cukup bersaing. Tingkatkan nilai SKB mata pelajaran dan skor SKD agar posisi peringkat semakin aman.';
+      } else {
+        statusMsg = 'Perlu peningkatan intensif pada skor SKD maupun latihan soal SKB Guru Bahasa Inggris.';
+      }
+      document.getElementById('calc-status-text').textContent = statusMsg;
+    }
+
+    // =========================================================================
+    // 6. DATA TAB 5: JADWAL BELAJAR 30 HARI
+    // =========================================================================
+    const schedule30 = [
+      'Pre-test SKD & pemetaan topik TWK/TIU/TKP',
+      'Pancasila & UUD 1945 + 20 soal latihan TWK',
+      'Nasionalisme, Bela Negara & EYD V',
+      'TIU Verbal: Analogi & Silogisme',
+      'TIU Numerik: Aritmetika, Pecahan & Persentase',
+      'TIU Numerik: Deret Angka & Perbandingan',
+      'TIU Figural: Serial, Rotasi & Pencerminan',
+      'TKP: Pelayanan Publik & Jejaring Kerja',
+      'TKP: Sosial Budaya, TIK & Profesionalisme',
+      'TKP: Anti-Radikalisme & evaluasi Error Log',
+      'Tryout Mini SKD 1 (60 soal) & analisis kesalahan',
+      'SKB Pedagogik: Kurikulum Merdeka, CP & ATP',
+      'SKB Pedagogik: Modul Ajar & Pembelajaran Berdiferensiasi',
+      'SKB Pedagogik: Genre-Based Approach (GBA) & TBLT',
+      'SKB Pedagogik: Asesmen Formatif, Sumatif & Umpan Balik',
+      'SKB Profesional: Reading Main Idea, Detail & Inference',
+      'SKB Profesional: Author’s Purpose, Tone & Cohesion',
+      'SKB Profesional: Subject-Verb Agreement & Tenses',
+      'SKB Profesional: Clauses, Conditionals & Subjunctive',
+      'SKB Profesional: Passive Voice, Participles & Parallelism',
+      'SKB Profesional: Discourse, Pragmatics & Speech Acts',
+      'SKB Profesional: Text Types & Rhetorical Structure',
+      'SKB Profesional: Phonetics, Morphology & Semantics',
+      'SKB Profesional: Media Pembelajaran & TPACK Bahasa Inggris',
+      'Drilling soal SKB Guru Bahasa Inggris + Error Log',
+      'Tryout Mini SKD + SKB & hitung estimasi nilai',
+      'Review seluruh catatan Error Log sampai tuntas',
+      'Simulasi waktu ketat & penguatan materi lemah',
+      'Ringkasan rumus cepat & persiapan dokumen ujian',
+      'Istirahat cukup, jaga kondisi fisik & mental menjelang tes'
+    ];
+
+    function toggleDayDone(dayNum) {
+      const id = `day-${dayNum}`;
+      const idx = state.doneDays.indexOf(id);
+      if (idx === -1) {
+        state.doneDays.push(id);
+        state.xp += 10;
+        showToast(`Hari ke-${dayNum} tuntas! +10 XP`, 'fa-calendar-check');
+        if (state.doneDays.length === 30) burstConfetti();
+      } else {
+        state.doneDays.splice(idx, 1);
+        state.xp = Math.max(0, state.xp - 10);
+        showToast(`Hari ke-${dayNum} dibatalkan (-10 XP)`, 'fa-rotate-left');
+      }
+      saveState();
+      renderJadwal();
+    }
+
+    function renderJadwal() {
+      document.getElementById('jadwal-count').textContent = `${state.doneDays.length} / 30`;
+      document.getElementById('jadwal-grid').innerHTML = schedule30.map((task, idx) => {
+        const dayNum = idx + 1;
+        const done = state.doneDays.includes(`day-${dayNum}`);
+        return `
+          <div onclick="toggleDayDone(${dayNum})" class="p-4 rounded-2xl border cursor-pointer transition flex items-start gap-3 ${done ? 'bg-emerald-50/80 border-emerald-300' : 'bg-white hover:bg-slate-50 border-slate-200'} shadow-sm">
+            <input type="checkbox" ${done ? 'checked' : ''} onclick="event.stopPropagation(); toggleDayDone(${dayNum})" class="w-4 h-4 mt-1 accent-emerald-600 cursor-pointer shrink-0" />
+            <div class="min-w-0">
+              <div class="font-mono text-xs font-extrabold ${done ? 'text-emerald-700' : 'text-indigo-700'}">HARI ${String(dayNum).padStart(2, '0')}</div>
+              <div class="text-xs sm:text-sm ${done ? 'text-emerald-950 font-semibold' : 'text-slate-700'} mt-0.5 leading-snug">${task}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. TAB 6: ERROR LOG
+    // =========================================================================
+    function jumpToQuestionFromError(qId) {
+      switchTab('latsol');
+      filterLatsol('ALL');
+      setTimeout(() => {
+        const el = document.getElementById(`qcard-${qId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('ring-4', 'ring-amber-400');
+          setTimeout(() => el.classList.remove('ring-4', 'ring-amber-400'), 1800);
+        }
+      }, 120);
+    }
+
+    function renderErrorLog() {
+      const container = document.getElementById('errorlog-list');
+      const countBox = document.getElementById('err-count-box');
+      const errIds = state.errorLogIds || [];
+      if (countBox) countBox.textContent = `${errIds.length} Soal`;
+
+      if (errIds.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 border border-slate-200 text-center shadow-sm">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mx-auto mb-3">
+              <i class="fa-solid fa-shield-check"></i>
+            </div>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Belum Ada Catatan Error Log</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1 max-w-md mx-auto">
+              Soal yang dijawab kurang tepat di Tab 3 (Latsol SKD &amp; SKB) akan otomatis tercatat di sini untuk memudahkan evaluasi.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const letters = ['A', 'B', 'C', 'D'];
+      container.innerHTML = errIds.map(qId => {
+        const q = quizData.find(item => item.id === qId);
+        if (!q) return '';
+        const wrongIdx = state.quizAnswers[qId];
+        const wrongText = wrongIdx !== undefined ? `${letters[wrongIdx]}. ${q.options[wrongIdx]}` : 'Belum dipilih';
+        const rightText = `${letters[q.correct]}. ${q.options[q.correct]}`;
+
+        return `
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-rose-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700">${q.label}</span>
+              <button type="button" onclick="jumpToQuestionFromError('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold transition inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-right"></i> Latih Ulang Soal
+              </button>
+            </div>
+
+            <p class="text-sm font-bold text-slate-900 leading-relaxed">${q.question}</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900">
+                <strong class="block text-rose-700 mb-0.5">Pilihanmu:</strong>
+                ${wrongText}
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                <strong class="block text-emerald-700 mb-0.5">Kunci Jawaban:</strong>
+                ${rightText}
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+              <strong class="text-slate-900">Pembahasan:</strong> ${q.explanation}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. HEADER, RANK, NAVIGATION & INITIALIZATION
+    // =========================================================================
+    function getRankName(xp) {
+      if (xp >= 450) return 'Abdi Negara Teladan';
+      if (xp >= 220) return 'Pejuang Formasi';
+      if (xp >= 80) return 'Scholar Inggris';
+      return 'Calon ASN';
+    }
+
+    function updateHeader() {
+      const activeProfile = accountDb.profiles[accountDb.activeId] || { name: 'Peserta Tamu', jalur: 'Non-PPG • Formasi Umum' };
+      document.getElementById('hdr-peserta-avatar').textContent = getInitials(activeProfile.name);
+      document.getElementById('hdr-peserta-nama').textContent = activeProfile.name;
+      document.getElementById('hdr-peserta-jalur').textContent = activeProfile.jalur;
+      document.getElementById('ftr-peserta-nama').textContent = activeProfile.name;
+
+      document.getElementById('hdr-xp').textContent = `${state.xp || 0} XP`;
+      document.getElementById('hdr-rank').textContent = getRankName(state.xp || 0);
+      document.getElementById('hdr-streak').textContent = `${state.streak || 1} Hari`;
+
+      const totalTasks = modulesData.length + 30;
+      const doneTasks = (state.doneModules ? state.doneModules.length : 0) + (state.doneDays ? state.doneDays.length : 0);
+      const pct = Math.round((doneTasks / totalTasks) * 100);
+      document.getElementById('hdr-prog-label').textContent = `${pct}% (${doneTasks}/${totalTasks} Tugas)`;
+      document.getElementById('hdr-prog-bar').style.width = `${pct}%`;
+
+      const errCount = (state.errorLogIds || []).length;
+      document.getElementById('badge-error').textContent = errCount;
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.className = 'nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100';
+      });
+      document.getElementById(`tab-${tabName}`).className = 'nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap bg-indigo-700 text-white shadow-sm';
+
+      if (tabName === 'errorlog') renderErrorLog();
+      if (tabName === 'sumber') updateCalculator();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHeader();
+      syncCalculatorWithActiveProfile();
+      renderMateri();
+      renderTips();
+      renderLatsol();
+      renderSumber();
+      renderJadwal();
+      renderErrorLog();
+      renderAuthModalList();
+    });
+  </script>
+</body>
+</html>
