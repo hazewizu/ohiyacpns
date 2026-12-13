@@ -1514,5 +1514,145 @@
       renderAuthModalList();
     });
   </script>
+<!-- ==================== MULAI KODE GOOGLE LOGIN & FIREBASE SYNC ==================== -->
+<div id="cpns-welcome-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-md flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-slate-200 text-center">
+    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-3xl mx-auto mb-4 shadow-lg">
+      <i class="fa-solid fa-landmark"></i>
+    </div>
+    <h2 class="text-xl font-extrabold text-slate-900">RuangCPNS Guru Bahasa Inggris</h2>
+    <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+      Masuk dengan akun Google agar seluruh <strong>XP Points</strong>, <strong>Modul Tuntas</strong>, <strong>Jawaban Latsol SKD/SKB</strong>, dan <strong>Jadwal 30 Hari</strong> tersimpan otomatis di Cloud.
+    </p>
+    <button onclick="handleCpnsAuthClick()" class="mt-6 w-full py-3.5 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md transition">
+      <i class="fa-brands fa-google text-base"></i>
+      <span>Lanjutkan dengan Google</span>
+    </button>
+    <button onclick="document.getElementById('cpns-welcome-modal').classList.add('hidden')" class="mt-3 w-full py-2 text-xs font-bold text-slate-400 hover:text-slate-600 transition">
+      Lanjut sebagai Peserta Tamu (tersimpan di perangkat ini saja)
+    </button>
+  </div>
+</div>
+
+<button id="btn-cpns-auth" onclick="handleCpnsAuthClick()" class="fixed bottom-4 left-4 z-40 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold flex items-center gap-2 shadow-xl border border-black/10 transition">
+  <i class="fa-brands fa-google text-sm"></i>
+  <span id="label-cpns-auth">Login Google Cloud</span>
+</button>
+
+<script type="module">
+  const sdk = "https://" + ["www", "gstatic", "com"].join(".") + "/firebasejs/11.0.2/";
+  const { initializeApp } = await import(sdk + "firebase-app.js");
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(sdk + "firebase-auth.js");
+  const { getFirestore, doc, getDoc, setDoc } = await import(sdk + "firebase-firestore.js");
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD_M49e20svo8tql-pb1CZb2DHRsn4Dz_g",
+    authDomain: ["ohiyatoefl", "firebaseapp", "com"].join("."),
+    projectId: "ohiyatoefl",
+    storageBucket: ["ohiyatoefl", "firebasestorage", "app"].join("."),
+    messagingSenderId: "269845298592",
+    appId: "1:269845298592:web:0f199ce8af85851efbf8c5",
+    measurementId: "G-RK200KF35D"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+
+  let currentUser = null;
+  let isSyncingFromCloud = false;
+
+  async function pushCpnsToCloud() {
+    if (!currentUser || isSyncingFromCloud) return;
+    try {
+      const backupData = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        backupData[key] = localStorage.getItem(key);
+      }
+      await setDoc(doc(db, "ruangcpns_progress", currentUser.uid), {
+        email: currentUser.email,
+        displayName: currentUser.displayName,
+        updatedAt: new Date().toISOString(),
+        storage: backupData
+      }, { merge: true });
+    } catch (err) {
+      console.error("Gagal sync RuangCPNS ke Cloud:", err);
+    }
+  }
+
+  const origSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    origSetItem.apply(this, arguments);
+    pushCpnsToCloud();
+  };
+
+  const origRemoveItem = localStorage.removeItem;
+  localStorage.removeItem = function(key) {
+    origRemoveItem.apply(this, arguments);
+    pushCpnsToCloud();
+  };
+
+  window.handleCpnsAuthClick = async function() {
+    if (currentUser) {
+      if (confirm(`Keluar dari akun Google ${currentUser.email}?`)) {
+        await signOut(auth);
+      }
+    } else {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        alert("Gagal login: " + err.message);
+      }
+    }
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    const labelAuth = document.getElementById("label-cpns-auth");
+    const btnAuth = document.getElementById("btn-cpns-auth");
+    const welcomeModal = document.getElementById("cpns-welcome-modal");
+
+    if (user) {
+      if (welcomeModal) welcomeModal.classList.add("hidden");
+      const firstName = (user.displayName || user.email).split(" ")[0];
+      if (labelAuth) labelAuth.textContent = `${firstName} • Cloud Aktif (Logout)`;
+      if (btnAuth) {
+        btnAuth.classList.remove("bg-amber-400", "text-slate-900");
+        btnAuth.classList.add("bg-emerald-500", "text-white");
+      }
+
+      const snap = await getDoc(doc(db, "ruangcpns_progress", user.uid));
+      if (snap.exists() && snap.data().storage) {
+        const cloudStorage = snap.data().storage;
+        let hasChanges = false;
+        isSyncingFromCloud = true;
+        for (const [k, v] of Object.entries(cloudStorage)) {
+          if (localStorage.getItem(k) !== v) {
+            origSetItem.call(localStorage, k, v);
+            hasChanges = true;
+          }
+        }
+        isSyncingFromCloud = false;
+
+        if (hasChanges && !sessionStorage.getItem("cpns_synced_" + user.uid)) {
+          sessionStorage.setItem("cpns_synced_" + user.uid, "1");
+          location.reload();
+        }
+      } else {
+        await pushCpnsToCloud();
+      }
+    } else {
+      if (welcomeModal) welcomeModal.classList.remove("hidden");
+      if (labelAuth) labelAuth.textContent = "Login Google Cloud";
+      if (btnAuth) {
+        btnAuth.classList.remove("bg-emerald-500", "text-white");
+        btnAuth.classList.add("bg-amber-400", "text-slate-900");
+      }
+    }
+  });
+</script>
+<!-- ==================== AKHIR KODE GOOGLE LOGIN & FIREBASE SYNC ==================== -->
 </body>
 </html>
