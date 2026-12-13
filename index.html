@@ -1514,32 +1514,39 @@
       renderAuthModalList();
     });
   </script>
-<!-- ==================== MULAI KODE GOOGLE LOGIN & FIREBASE SYNC ==================== -->
-<div id="cpns-welcome-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-md flex items-center justify-center p-4">
+<!-- ==================== GOOGLE LOGIN & FIREBASE SYNC (AUTO-OVERRIDE PROFIL LOKAL) ==================== -->
+<div id="cpns-welcome-modal" class="fixed inset-0 z-[9999] hidden bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-4">
   <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-slate-200 text-center">
     <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-3xl mx-auto mb-4 shadow-lg">
       <i class="fa-solid fa-landmark"></i>
     </div>
     <h2 class="text-xl font-extrabold text-slate-900">RuangCPNS Guru Bahasa Inggris</h2>
     <p class="text-sm text-slate-600 mt-2 leading-relaxed">
-      Masuk dengan akun Google agar seluruh <strong>XP Points</strong>, <strong>Modul Tuntas</strong>, <strong>Jawaban Latsol SKD/SKB</strong>, dan <strong>Jadwal 30 Hari</strong> tersimpan otomatis di Cloud.
+      Masuk dengan <strong>Akun Google</strong> agar seluruh <strong>XP</strong>, <strong>Modul Tuntas</strong>, <strong>Jawaban SKD/SKB</strong>, dan <strong>Jadwal 30 Hari</strong> tersimpan otomatis di Cloud.
     </p>
     <button onclick="handleCpnsAuthClick()" class="mt-6 w-full py-3.5 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md transition">
       <i class="fa-brands fa-google text-base"></i>
       <span>Lanjutkan dengan Google</span>
     </button>
     <button onclick="document.getElementById('cpns-welcome-modal').classList.add('hidden')" class="mt-3 w-full py-2 text-xs font-bold text-slate-400 hover:text-slate-600 transition">
-      Lanjut sebagai Peserta Tamu (tersimpan di perangkat ini saja)
+      Lewati dulu (simpan di perangkat ini saja)
     </button>
   </div>
 </div>
 
-<button id="btn-cpns-auth" onclick="handleCpnsAuthClick()" class="fixed bottom-4 left-4 z-40 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold flex items-center gap-2 shadow-xl border border-black/10 transition">
+<button id="btn-cpns-auth" onclick="handleCpnsAuthClick()" class="fixed bottom-4 left-4 z-[9998] px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold flex items-center gap-2 shadow-xl border border-black/10 transition">
   <i class="fa-brands fa-google text-sm"></i>
   <span id="label-cpns-auth">Login Google Cloud</span>
 </button>
 
 <script type="module">
+  // Tutup modal profil lokal bawaan file jika ada agar tidak bertumpuk
+  document.querySelectorAll('[id*="profile"], [id*="setup"], [id*="modal"]').forEach(el => {
+    if (el.id !== 'cpns-welcome-modal' && !el.id.includes('reset')) {
+      el.classList.add('hidden');
+    }
+  });
+
   const sdk = "https://" + ["www", "gstatic", "com"].join(".") + "/firebasejs/11.0.2/";
   const { initializeApp } = await import(sdk + "firebase-app.js");
   const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(sdk + "firebase-auth.js");
@@ -1603,7 +1610,7 @@
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
-        alert("Gagal login: " + err.message);
+        alert("Gagal login Google: " + err.message);
       }
     }
   };
@@ -1653,6 +1660,5 @@
     }
   });
 </script>
-<!-- ==================== AKHIR KODE GOOGLE LOGIN & FIREBASE SYNC ==================== -->
 </body>
 </html>
